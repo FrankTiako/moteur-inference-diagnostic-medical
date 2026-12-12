@@ -59,7 +59,7 @@ preparer_faits(FaitsBruts, FaitsValides) :-
 fait_conforme(Fait) :-
     atom(Fait),
     Fait \= '',
-    atom_chars(Faits, Caracteres),
+    atom_chars(Fait, Caracteres),
     forall(member(C, Caracteres), caractere_fait_valide(C)).
 
 caractere_fait_valide(C) :- char_type(C, lower).
@@ -88,6 +88,7 @@ selectionner_regles(FaitsValides, ReglesActives) :-
         atom(Hypothese),
         is_list(Antecedents),
         Antecedents \= [],
+        maplist(fait_conforme, Antecedents),
         number(Score),
         Score >= 0,
         Score =< 1.
