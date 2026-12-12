@@ -38,30 +38,65 @@ charger_base(Nom) :-
 %% ---------------------------------------------------------------------------------------------------------
 %% 3. POINT D'ENTREE DU MOTEUR(orchestration)
 %% ---------------------------------------------------------------------------------------------------------
-%% Signature attendue: diagnostic(+faits, -Hypothèses)
-%% 
-%% Enchainement des 4 étapes
-%% Etape A: Nettoyer et verifier la liste des faits reçus
-%% Etape B: Trouver toutes les règles dont les antécedents sont satisfaits
-%% Etape C: Regrouper les regles déclenchées par maladie(agregation)
-%% Etape D: Calculer les scores et trier les hypothèses du plus grand au plus petit
+
+diagnostic([], []) :- !.
+diagnostic(FaitsBruts, Hypotheses) :-
+    preparer_faits(FaitsBruts, FaitsValides),
+    selectionner_regles(FaitsValides, ReglesActives),
+    regrouper_par_hypothese(ReglesActives, GroupesHypotheses),
+    calculer_et_trier(GroupesHypotheses, Hypotheses).
 
 
 %%-------------------------------------------------------------------------------------------------------
 %% 4.A- PREPARATION ET NORMALISATION DES FAITS
 %%--------------------------------------------------------------------------------------------------------
-%% - Gérer les cas où la liste de faits reçue est vide[]
-%% - Supprimer les eventuels doublons dans les faits envoyés par l'interface
-%% - Vérifier que les noms des faits respectent la convention (minuscules, '_')
+
+preparer_faits(FaitsBruts, FaitsValides) :-
+    is_list(FaitsBruts),
+    include(fait_conforme, FaitsBruts, FaitsFiltres),
+    sort(FaitsFiltres, FaitsValides).
+
+fait_conforme(Fait) :-
+    atom(Fait),
+    Fait \= '',
+    atom_chars(Faits, Caracteres),
+    forall(member(C, Caracteres), caractere_fait_valide(C)).
+
+caractere_fait_valide(C) :- char_type(C, lower).
+caractere_fait_valide(C) :- char_type(C, digit).
+caractere_fait_valide('_').
+        
 
 
 %% --------------------------------------------------------------------------------------------------------- 
 %% 4.B - SELECTION DES REGLES DECLENCHABLES
 %% ---------------------------------------------------------------------------------------------------------
-%% - Parcourir les faits regle(IdRegle, Hypotheses, Antecedents, Score, Source)
-%% - Ignorer les regles mal formées (antécedent vides [] ou score hore [0;1])
-%% - Vérifier que tous les atomes de Antécedents sont présent dans Faits
-%% - Retenir chaque règle validée avec ses informations utiles
+
+selectionner_regles(FaitsValides, ReglesActives) :-
+    findall(
+        regle_active(Hypothese, IdRegle, Antecedents, Score, Source),
+        (
+            regle(IdRegle, Hypothese, Antecedents, Score, Source),
+            regle_valide(IdRegle, Hypothese, Antecedents, Score),
+            tous_antecedents_presents(Antecedents, FaitsValides)
+        ),
+        ReglesActives
+    ).
+
+    regle_valide(IdRegle, Hypothese, Antecedents, Score) :-
+        atom(IdRegle),
+        atom(Hypothese),
+        is_list(Antecedents),
+        Antecedents \= [],
+        number(Score),
+        Score >= 0,
+        Score =< 1.
+
+    tous_antecedents_presents([], _).
+    tous_antecedents_presents([Fait|Reste], FaitsValides) :-
+        memberchk(Fait, FaitsValides),
+        tous_antecedents_presents(Reste, FaitsValides).
+
 
 
 %% ------------------------------------------------------------------------------------------------------------ 
