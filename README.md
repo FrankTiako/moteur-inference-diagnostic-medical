@@ -1,5 +1,7 @@
 # Groupe 5 – Moteur d'inférence
 
+Le moteur utilise un chaînage avant, car le raisonnement part des symptômes observés pour déduire l'ensemble des maladies compatibles, ce qui correspond à un flux de saisie unique sans dialogue avec l'utilisateur.
+
 ## 1. Présentation du projet
 
 # Moteur d'inférence : système expert d'aide au diagnostic médical (Groupe 5)
