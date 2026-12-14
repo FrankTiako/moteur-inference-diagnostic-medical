@@ -2,134 +2,147 @@
 
 ## 1. Présentation du projet
 
-Ce module constitue le moteur d'inférence d'un système expert médical à vocation pédagogique, développé dans le cadre du projet de systèmes formels.
+# Moteur d'inférence : système expert d'aide au diagnostic médical (Groupe 5)
 
-Son rôle est d'exploiter les faits fournis par l'utilisateur et les règles contenues dans les trois bases de connaissances afin de construire des hypothèses diagnostiques.
+Ce dépôt contient le moteur d'inférence du projet de système expert médical, écrit en
+SWI-Prolog. Il reçoit une liste de faits (symptômes), interroge les bases de connaissances
+des groupes 2, 3 et 4, et renvoie des hypothèses classées par score.
 
-Le moteur est conçu pour fonctionner avec plusieurs bases de connaissances :
-- Base des maladies fébriles ;
-- Base des maladies respiratoires ;
-- Base des maladies digestives.
+**Outil pédagogique uniquement.** Les scores ne sont pas des probabilités cliniques et le
+moteur ne remplace pas un avis médical.
 
-Il ne contient pas lui-même l'ensemble des connaissances médicales. Il applique les règles définies dans les bases de connaissances qui lui sont fournies.
+## Place dans le projet
 
-## 2. Objectif du module
+Le moteur correspond au fichier `moteur_inference.pl` de l'arborescence commune définie
+par le Groupe 1 :
 
-L'objectif principal est de développer un moteur capable de :
-
-- Recevoir les faits concernant un patient fictif ;
-- Charger et exploiter les règles des bases de connaissances ;
-- Vérifier les conditions de déclenchement des règles ;
-- Déduire de nouveaux faits et construire des hypothèses ;
-- Éviter les déductions répétitives ;
-- Répéter le processus jusqu'à ce qu'aucune nouvelle hypothèse ne soit produite ;
-- Actualiser les résultats lorsque de nouveaux faits, notamment des résultats d'examens, sont ajoutés.
-
-## 3. Stratégie d'inférence
-
-Le moteur utilise le **chaînage avant (Forward Chaining)**.
-
-Cette stratégie consiste à partir des faits initialement disponibles pour rechercher les règles dont les conditions sont satisfaites.
-
-Lorsqu'une règle est déclenchée, sa conclusion est ajoutée à l'ensemble des faits ou des hypothèses déduites.
-
-Le processus se poursuit jusqu'à ce qu'aucune nouvelle conclusion ne puisse être obtenue.
-
-### Exemple de fonctionnement
-
-**Faits reçus :**
-- Fièvre ;
-- Céphalées ;
-- Douleurs musculaires.
-
-**Raisonnement :**
-1. Le moteur reçoit les faits.
-2. Il recherche les règles dont les antécédents correspondent aux faits reçus.
-3. Il déclenche les règles satisfaites.
-4. Il ajoute les conclusions obtenues.
-5. Il poursuit le raisonnement jusqu'à stabilisation.
-
-**Résultat :**
-
-Le moteur produit les hypothèses correspondant aux règles effectivement déclenchées dans les bases de connaissances.
-
-*Cet exemple illustre le mécanisme général ; les hypothèses réelles dépendent des règles présentes dans les fichiers chargés.*
-
-## 4. Architecture du module
-
-Organisation proposée :
-
-```text
-Groupe5_Moteur_Inference/
-│
-├── README.md
-│
-├── moteur/
-│   ├── moteur.pl
-│   ├── gestion_faits.pl
-│   └── gestion_resultats.pl
-│
-├── tests/
-│   ├── tests_moteur.pl
-│   └── cas_fictifs.pl
-│
-└── connaissances/
-    ├── maladies_febriles.pl
-    ├── maladies_respiratoires.pl
-    └── maladies_digestives.pl
+```
+Projet_Diagnostic/
+├── main.pl                        (G1, G6)
+├── interface_web.pl               (G1, G6)
+├── moteur_inference.pl            (G5)  <- ce dépôt
+├── connaissances/
+│   ├── maladies_febriles.pl       (G2)
+│   ├── maladies_respiratoires.pl  (G3)
+│   └── maladies_digestives.pl     (G4)
+└── web/                           (G6)
 ```
 
-**Rôle des composants :**
+Le moteur ne gère ni les routes HTTP ni l'affichage : il fournit `diagnostic/2` à
+`interface_web.pl`. Il ne rédige pas non plus les connaissances médicales, qui viennent des
+trois bases.
 
-- `moteur.pl` : applique les règles et réalise le chaînage avant.
-- `gestion_faits.pl` : gère les faits initiaux et les faits déduits.
-- `gestion_resultats.pl` : organise les hypothèses produites et leur actualisation.
-- `tests_moteur.pl` : vérifie le fonctionnement du moteur.
-- `cas_fictifs.pl` : contient les données utilisées pour les tests.
-- `connaissances/` : regroupe les bases de connaissances fournies par les groupes responsables.
+## Utilisation
 
-## 5. Fonctionnement général
+Prérequis : SWI-Prolog. Depuis la racine du projet :
 
-Le traitement suit les étapes suivantes :
+```
+swipl moteur_inference.pl
+```
 
-1. Réception des faits.
-2. Chargement des bases de connaissances disponibles.
-3. Analyse des antécédents des règles.
-4. Déclenchement des règles satisfaites.
-5. Production de nouvelles conclusions.
-6. Mise à jour de l'ensemble des faits.
-7. Répétition du processus jusqu'à stabilisation.
-8. Restitution des hypothèses obtenues.
+Exemples :
 
-## 6. Technologies utilisées
+```prolog
+?- diagnostic([fievre, frissons, cephalees, sueurs], H).
+?- diagnostic([], H).          % H = []
+?- verifier_bases.
+```
 
-- **SWI-Prolog** : langage et environnement de programmation logique.
-- **Prolog** : représentation des faits, des règles et des mécanismes d'inférence.
-- **Git et GitHub** : gestion des versions et collaboration.
+Si un fichier de `connaissances/` est absent, le chargement affiche `Base absente : ...`
+et continue avec les autres bases.
 
-## 7. Tests
+## Prédicats exportés
 
-Le moteur doit être testé avec différents ensembles de faits fictifs afin de vérifier :
+| Prédicat | Rôle |
+|---|---|
+| `diagnostic(+Faits, -Hypotheses)` | raisonnement à partir des faits |
+| `verifier_bases/0` | contrôle de conformité des règles chargées |
 
-- Le déclenchement correct des règles ;
-- La production des hypothèses attendues ;
-- L'absence de déductions en double ;
-- Le comportement lorsque les faits sont insuffisants ;
-- La prise en compte de nouveaux résultats d'examens ;
-- La compatibilité avec les différentes bases de connaissances.
+`expliquer/3` (Groupe 7) et `evaluer_gravite/4` (Groupe 8) sont prévus par l'architecture
+commune. Ils seront ajoutés au fichier par ces groupes et exportés à ce moment-là.
 
-## 8. Limites et précautions
+### `diagnostic(+Faits, -Hypotheses)`
 
-Ce système est un prototype pédagogique destiné à illustrer le fonctionnement d'un système expert.
+- `Faits` : liste d'atomes en minuscules, sans accents, avec `_` (ex. `[fievre, toux]`).
+- `Hypotheses` : liste de dicts triée par score décroissant :
 
-Il ne remplace pas une consultation médicale et ne constitue pas un outil de diagnostic médical réel.
+```prolog
+_{ maladie: paludisme,
+   score: 0.8,
+   regles: [gr2_regle_001],
+   faits_utilises: [cephalees, fievre, frissons, sueurs],
+   sources: ['...'] }
+```
 
-Les hypothèses produites dépendent des faits reçus et des règles disponibles. Les examens complémentaires éventuellement suggérés ne constituent pas des prescriptions médicales.
+Cas limites : une liste vide ou des faits qui ne correspondent à aucune règle donnent `[]`.
+Les faits qui ne respectent pas la convention de nommage sont ignorés.
 
-## 9. État du développement
+## Fonctionnement
 
-Le développement porte sur la réalisation d'un moteur d'inférence générique utilisant le chaînage avant.
+`diagnostic/2` enchaîne quatre étapes :
 
-Les différentes bases de connaissances doivent respecter une structure commune afin de permettre leur exploitation par le moteur.
+1. **Préparation des faits** (`preparer_faits/2`) : les faits non conformes sont retirés,
+   les doublons supprimés.
+2. **Sélection des règles** (`selectionner_regles/2`) : on garde les règles valides dont
+   tous les antécédents sont dans les faits. Une règle est valide si son identifiant et son
+   hypothèse sont des atomes, ses antécédents une liste non vide de faits conformes, et son
+   score un nombre entre 0 et 1.
+3. **Regroupement** (`regrouper_par_hypothese/2`) : les règles activées pour une même
+   maladie sont fusionnées (identifiants, scores, faits, sources).
+4. **Score et tri** (`calculer_et_trier/2`) : le score d'une maladie est le maximum des
+   scores de ses règles activées. Le tri est décroissant ; en cas d'égalité, le nombre de
+   règles activées puis le nom de la maladie départagent.
 
-L'intégration complète et les tests de compatibilité seront réalisés progressivement avec les autres groupes.
+Le calcul du score est isolé dans `calculer_score_max/2`. Si le Groupe 8 valide une autre
+méthode de combinaison, c'est le seul prédicat à remplacer.
+
+## Conventions
+
+Format commun des règles dans les trois bases :
+
+```prolog
+regle(IdRegle, Hypothese, Antecedents, Score, Source).
+```
+
+| Champ | Convention |
+|---|---|
+| `IdRegle` | atome unique, avec le préfixe du groupe (`gr2_regle_001`) |
+| `Hypothese` | atome stable, connu de l'interface |
+| `Antecedents` | liste d'atomes, tous nécessaires pour déclencher la règle |
+| `Score` | nombre entre 0 et 1 |
+| `Source` | référence vérifiable |
+
+Chaque base doit déclarer `:- multifile regle/5.` et `:- discontiguous regle/5.` pour que
+les trois fichiers puissent cohabiter.
+
+## Vérification des bases
+
+`verifier_bases/0` affiche les problèmes des règles chargées : identifiants en double,
+antécédents vides, faits qui ne respectent pas la convention, scores hors de `[0, 1]`.
+
+## Points ouverts
+
+- **Base du Groupe 2** : des identifiants en double (`gr2_cov_01`, `gr2_rou_02`, etc.) et
+  une quarantaine de règles à score `0.0`, qui sont des recommandations d'examens. Leurs
+  antécédents ne peuvent pas être produits par le formulaire, donc elles ne se déclenchent
+  jamais. À décider avec le groupe.
+- **Noms non harmonisés** entre bases : `pneumonie` et `pneumonie_communautaire`,
+  `cephalees` et `maux_de_tete`.
+- **Base du Groupe 4** (`maladies_digestives.pl`) : fichier absent pour l'instant.
+- **Format de sortie** de `diagnostic/2` : à valider avec les groupes 1, 6, 7 et 8.
+- **Module** : `regle/5` est déclarée dans le module `moteur_inference`. Les groupes qui
+  l'appellent depuis un autre fichier doivent utiliser `moteur_inference:regle(...)`, ou
+  on retire la déclaration du module si le Groupe 1 préfère un fichier sans module.
+
+## Équipe (Groupe 5)
+
+| Rôle | Tâches |
+|---|---|
+| A : chargement et contrats | squelette, chargement et conformité des bases |
+| B : filtrage et inférence | normalisation des faits, sélection des règles |
+| C : agrégation et tri | regroupement, score agrégé, tri |
+| D : tests et coordination | jeu de tests, signatures, documentation |
+
+## Calendrier
+
+Rapport final le 16 décembre 2026, stabilisation du code le 15 décembre.
