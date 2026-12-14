@@ -143,6 +143,3 @@ antécédents vides, faits qui ne respectent pas la convention, scores hors de `
 | C : agrégation et tri | regroupement, score agrégé, tri |
 | D : tests et coordination | jeu de tests, signatures, documentation |
 
-## Calendrier
-
-Rapport final le 16 décembre 2026, stabilisation du code le 15 décembre.
