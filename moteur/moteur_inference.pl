@@ -7,7 +7,7 @@
 %% 1. DECLARATION DES MODULES ET EXPORT
 %% -------------------------------------------------------------------------------------------------
 
-:- module(moteur_inference,[ diagnostic/2, expliquer/3, evaluer_gravite/4, verifier_bases/0 ]).
+:- module(moteur_inference,[ diagnostic/2, verifier_bases/0 ]).
 
 :- multifile regle/5.
 :- discontiguous regle/5.
