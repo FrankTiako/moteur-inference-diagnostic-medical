@@ -103,21 +103,57 @@ selectionner_regles(FaitsValides, ReglesActives) :-
 %% ------------------------------------------------------------------------------------------------------------ 
 %% 4.C- REGROUPEMENT PAR HYPOTHESE / MALADIE
 %% ------------------------------------------------------------------------------------------------------------
-%% - Rassembler toutes les regles declanchées qui concernent la meme hypothèse
-%% - Eviter d'afficher 2 fois la même maladie dans la réponse finale
-%% - Pour chaque maladie, conserver:
-%% - * l'identifiant de la maladie(Hypothese)
-%% - * la liste des IdRegle activés
-%% - * la liste sans doublon des sources medicales
-%% - * la liste sans doublon des faits qui ont servi
+regrouper_par_hypothese(ReglesActives, GroupesHypotheses) :-
+    findall(
+        Hypothese-details(IdRegle, Score, Antecedents, Source),
+        member(regle_active(Hypothese, IdRegle, Antecedents, Score, Source), ReglesActives),
+        Paires
+    ),
+    keysort(Paires, PairesTriees),
+    group_pairs_by_key(PairesTriees, GroupesBruts),
+    maplist(assembler_groupe, GroupesBruts, GroupesHypotheses).
+
+assembler_groupe(Hypothese-DetailsListe, groupe_hypothese(Hypothese, Ids, Scores, FaitsUtilises, Sources)) :-
+    findall(Id,  member(details(Id, _, _, _), DetailsListe), Ids),
+    findall(Sc,  member(details(_, Sc, _, _), DetailsListe), Scores),
+    findall(Ant, (member(details(_, _, Ants, _), DetailsListe), member(Ant, Ants)), TousFaits),
+    findall(Src, member(details(_, _, _, Src), DetailsListe), ToutesSources),
+    sort(TousFaits, FaitsUtilises),
+    sort(ToutesSources, Sources).
+
 
 
 %%-------------------------------------------------------------------------------------------------------------
 %% 4.D- CALCUL DU SCORE ET TRI FINAL 
 %% -------------------------------------------------------------------------------------------------------------
-%% - Appliquer les regles du calcul de score retenue
-%% - Construire la structure finale de chaque hypothèse(dictionnaire ou termes prolog)
-%% - Trier les hypothèses par score décroissant (et departager en cas d'égalité)
+calculer_et_trier(GroupesHypotheses, HypothesesTriees) :-
+    maplist(construire_hypothese, GroupesHypotheses, HypothesesBrutes),
+    trier_hypotheses(HypothesesBrutes, HypothesesTriees).
+
+construire_hypothese(
+    groupe_hypothese(Hypothese, Ids, Scores, FaitsUtilises, Sources),
+    _{
+        maladie: Hypothese,
+        score: ScoreFinal,
+        regles: Ids,
+        faits_utilises: FaitsUtilises,
+        sources: Sources
+    }
+) :-
+    calculer_score_max(Scores, ScoreFinal).
+
+calculer_score_max([Score], Score) :- !.
+calculer_score_max(Scores, MaxScore) :-
+    max_list(Scores, MaxScore).
+
+trier_hypotheses(Hypotheses, Triees) :-
+    map_list_to_pairs(cle_tri_hypothese, Hypotheses, Paires),
+    keysort(Paires, PairesCroissantes),
+    reverse(PairesCroissantes, PairesDecroissantes),
+    pairs_values(PairesDecroissantes, Triees).
+
+cle_tri_hypothese(Hyp, cle(Hyp.score, NbRegles, Hyp.maladie)) :-
+    length(Hyp.regles, NbRegles).
 
 
 %%-----------------------------------------------------------------------------------------------------------
