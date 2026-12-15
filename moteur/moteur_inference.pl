@@ -156,6 +156,170 @@ cle_tri_hypothese(Hyp, cle(Hyp.score, NbRegles, Hyp.maladie)) :-
     length(Hyp.regles, NbRegles).
 
 
+%% ============================================================
+%% 8. MODULE D'EXPLICATION - GROUPE 7
+%% ============================================================
+
+%% expliquer(+Faits, +Hypotheses, -Explications)
+%%
+%% Cette fonction reçoit :
+%% - les faits fournis au moteur ;
+%% - les hypothèses obtenues par diagnostic/2.
+%%
+%% Elle produit une explication détaillée de chaque hypothèse.
+
+expliquer(
+    FaitsBruts,
+    Hypotheses,
+    Explications
+) :-
+    is_list(FaitsBruts),
+    is_list(Hypotheses),
+    preparer_faits(FaitsBruts, FaitsValides),
+    maplist(
+        expliquer_une_hypothese(FaitsValides),
+        Hypotheses,
+        Explications
+    ).
+
+
+%% ------------------------------------------------------------
+%% 8.1 EXPLICATION D'UNE HYPOTHESE
+%% ------------------------------------------------------------
+
+expliquer_une_hypothese(
+    FaitsValides,
+    Hypothese,
+    Explication
+) :-
+    is_dict(Hypothese),
+
+    get_dict(maladie, Hypothese, Maladie),
+    get_dict(score, Hypothese, Score),
+    get_dict(regles, Hypothese, IdentifiantsRegles),
+
+    is_list(IdentifiantsRegles),
+
+    findall(
+        DetailRegle,
+        (
+            member(IdRegle, IdentifiantsRegles),
+            expliquer_une_regle(
+                FaitsValides,
+                Maladie,
+                IdRegle,
+                DetailRegle
+            )
+        ),
+        ReglesExpliquees
+    ),
+
+    findall(
+        Fait,
+        (
+            member(Detail, ReglesExpliquees),
+            get_dict(antecedents, Detail, Antecedents),
+            member(Fait, Antecedents)
+        ),
+        TousLesFaits
+    ),
+
+    sort(TousLesFaits, FaitsSupport),
+
+    findall(
+        Source,
+        (
+            member(Detail, ReglesExpliquees),
+            get_dict(source, Detail, Source)
+        ),
+        ToutesLesSources
+    ),
+
+    sort(ToutesLesSources, Sources),
+
+    length(ReglesExpliquees, NombreRegles),
+
+    format(
+        string(Resume),
+        'Hypothese ~w obtenue avec un score de ~2f. ~d regle(s) declenchee(s).',
+        [Maladie, Score, NombreRegles]
+    ),
+
+    Explication = _{
+        maladie: Maladie,
+        score: Score,
+        resume: Resume,
+        regles_declenchees: ReglesExpliquees,
+        faits_support: FaitsSupport,
+        sources: Sources,
+        examens_suggeres: [],
+        message_examens:
+            'Aucune connaissance sur les examens complementaires n est encore definie dans la base.'
+    }.
+
+
+%% ------------------------------------------------------------
+%% 8.2 EXPLICATION D'UNE REGLE DECLENCHEE
+%% ------------------------------------------------------------
+
+expliquer_une_regle(
+    FaitsValides,
+    Maladie,
+    IdRegle,
+    ExplicationRegle
+) :-
+    regle(
+        IdRegle,
+        MaladieRegle,
+        Antecedents,
+        Score,
+        Source
+    ),
+
+    MaladieRegle == Maladie,
+
+    regle_valide(
+        IdRegle,
+        MaladieRegle,
+        Antecedents,
+        Score
+    ),
+
+    tous_antecedents_presents(
+        Antecedents,
+        FaitsValides
+    ),
+
+    atomic_list_concat(
+        Antecedents,
+        ', ',
+        TexteAntecedents
+    ),
+
+    format(
+        string(Justification),
+        'La regle ~w est declenchee pour l hypothese ~w car les faits suivants sont presents : ~w. Score associe : ~2f.',
+        [
+            IdRegle,
+            Maladie,
+            TexteAntecedents,
+            Score
+        ]
+    ),
+
+    ExplicationRegle = _{
+        id: IdRegle,
+        hypothese: Maladie,
+        antecedents: Antecedents,
+        score: Score,
+        source: Source,
+        justification: Justification
+    }.
+
+
+
+
+
 %%-----------------------------------------------------------------------------------------------------------
 %% 5. OUTIL DE VERFICATION DES BASES 
 %%----------------------------------------------------------------------------------------------------------- 
